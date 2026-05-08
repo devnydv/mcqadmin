@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MCQ Admin — Topic Detail</title>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">📚</div>
+      <div>
+        <h1>MCQ Admin</h1>
+        <span>Management Panel</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Overview</div>
+      <a class="nav-item" href="index.html" data-page="dashboard">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <div class="nav-label">Content</div>
+      <a class="nav-item" href="categories.html" data-page="categories">
+        <span class="nav-icon">📂</span> Categories
+      </a>
+      <a class="nav-item" href="subcategories.html" data-page="subcategories">
+        <span class="nav-icon">📁</span> Subcategories
+      </a>
+      <a class="nav-item active" href="topics.html" data-page="topics">
+        <span class="nav-icon">📌</span> Topics
+      </a>
+      <div class="nav-label">Quiz</div>
+      <a class="nav-item" href="questions.html" data-page="questions">
+        <span class="nav-icon">❓</span> Questions
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <div class="topbar-title" id="pageTitle">Topic Detail</div>
+      <div class="topbar-breadcrumb"><span>Topics</span> / Detail</div>
+    </header>
+
+    <div class="page-body">
+      <a class="back-link" href="topics.html">← Back to Topics</a>
+
+      <!-- Topic info card -->
+      <div id="topicCard" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:24px">
+        <div class="spinner-wrap"><div class="spinner"></div><span>Loading…</span></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="quizlist">📋 Quiz Lists</button>
+        <button class="tab-btn" data-tab="content">📄 Content</button>
+      </div>
+
+      <!-- Quizlist Tab -->
+      <div class="tab-panel active" id="tab-quizlist">
+        <div class="section-header">
+          <div class="section-title" style="font-size:.9rem">Quiz Lists</div>
+          <button class="btn btn-primary btn-sm" id="addQuizBtn">+ Add Quiz List</button>
+        </div>
+        <div id="quizWrap"><div class="spinner-wrap"><div class="spinner"></div><span>Loading…</span></div></div>
+      </div>
+
+      <!-- Content Tab -->
+      <div class="tab-panel" id="tab-content">
+        <div class="section-header">
+          <div class="section-title" style="font-size:.9rem">Content Items</div>
+          <button class="btn btn-primary btn-sm" id="addContentBtn">+ Add Content</button>
+        </div>
+        <div id="contentWrap"><div class="spinner-wrap"><div class="spinner"></div><span>Loading…</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastCont"></div>
+
+<!-- Quiz List Modal -->
+<div class="modal-overlay" id="quizModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="quizModalTitle">New Quiz List</h3>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Title <span class="required">*</span></label>
+        <input class="form-control" id="qfTitle" placeholder="e.g. Practice Set 1"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Emoji</label>
+        <input class="form-control" id="qfEmoji" placeholder="e.g. 🎯" maxlength="4"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" id="qfDesc" rows="3" placeholder="Short description…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm modal-close">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveQuizBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Content Modal -->
+<div class="modal-overlay" id="contentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="contentModalTitle">New Content</h3>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Title <span class="required">*</span></label>
+        <input class="form-control" id="cfTitle" placeholder="e.g. Reference Article"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Emoji</label>
+        <input class="form-control" id="cfEmoji" placeholder="e.g. 📖" maxlength="4"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Link / URL</label>
+        <input class="form-control" id="cfLink" placeholder="https://…" type="url"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" id="cfDesc" rows="3" placeholder="Short description…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tags (comma-separated)</label>
+        <input class="form-control" id="cfChip" placeholder="e.g. video, article, important"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm modal-close">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveContentBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { getTopicById, getQuizlists, createQuizlist, updateQuizlist, deleteQuizlist, getContent, createContent, updateContent, deleteContent } from './api.js';
+import { initSidebar, toast, confirm as confirmDialog, openModal, closeModal, initModalClose, fmtDate } from './ui.js';
+
+initSidebar();
+initModalClose();
+
+const topicId = new URLSearchParams(location.search).get('id');
+let topic     = null;
+let quizlists = [];
+let contents  = [];
+let editQuizId    = null;
+let editContentId = null;
+
+if (!topicId) {
+  document.getElementById('topicCard').innerHTML = `<p class="text-muted">No topic ID specified.</p>`;
+}
+
+// ── Load Topic ───────────────────────────────────────────────
+async function loadTopic() {
+  try {
+    topic = await getTopicById(topicId);
+    if (!topic) { document.getElementById('topicCard').innerHTML = '<p class="text-muted">Topic not found.</p>'; return; }
+    document.getElementById('pageTitle').textContent = topic.names || 'Topic Detail';
+    document.getElementById('topicCard').innerHTML = `
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div style="font-size:32px">${topic.emozi || '📌'}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:1.05rem;font-weight:700;color:var(--text)">${topic.names || '—'}</div>
+          <div style="font-size:.78rem;color:var(--text2);margin-top:2px">${topic.desc || 'No description'}</div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+            <span class="badge badge-gray mono">${topic.category || '—'}</span>
+            <span class="badge badge-gray mono">${topic.subcat || '—'}</span>
+            ${topic.slug ? `<span class="badge badge-gray mono">${topic.slug}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    loadQuizlists();
+    loadContents();
+  } catch(e) {
+    document.getElementById('topicCard').innerHTML = `<p class="text-muted">Error: ${e.message}</p>`;
+  }
+}
+
+// ── Tabs ────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Quizlist ────────────────────────────────────────────────
+async function loadQuizlists() {
+  const wrap = document.getElementById('quizWrap');
+  wrap.innerHTML = `<div class="spinner-wrap"><div class="spinner"></div><span>Loading…</span></div>`;
+  try {
+    quizlists = await getQuizlists({ category: topic.category, subcat: topic.subcat, topic: topic.slug });
+    renderQuizlists(quizlists);
+  } catch(e) { wrap.innerHTML = `<p class="text-muted">Error: ${e.message}</p>`; }
+}
+
+function renderQuizlists(list) {
+  const wrap = document.getElementById('quizWrap');
+  if (!list.length) {
+    wrap.innerHTML = `<p class="text-muted" style="text-align:center;padding:30px 0">No quiz lists yet.</p>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="card-list">${list.map(q => `
+    <div class="card-item">
+      <div class="card-emoji">${q.emozi || '📋'}</div>
+      <div class="card-info">
+        <div class="card-title">${q.title || '—'}</div>
+        <div class="card-desc">${q.desc || '—'}</div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-ghost btn-xs" data-qedit="${q.id}">Edit</button>
+        <button class="btn btn-danger btn-xs" data-qdel="${q.id}">Delete</button>
+      </div>
+    </div>`).join('')}</div>`;
+
+  wrap.querySelectorAll('[data-qedit]').forEach(btn => btn.addEventListener('click', () => openQuizEdit(btn.dataset.qedit)));
+  wrap.querySelectorAll('[data-qdel]').forEach(btn => btn.addEventListener('click', () => deleteQL(btn.dataset.qdel)));
+}
+
+function openQuizEdit(id) {
+  const q = quizlists.find(x => x.id === id);
+  if (!q) return;
+  editQuizId = id;
+  document.getElementById('quizModalTitle').textContent = 'Edit Quiz List';
+  document.getElementById('qfTitle').value = q.title || '';
+  document.getElementById('qfEmoji').value = q.emozi || '';
+  document.getElementById('qfDesc').value  = q.desc  || '';
+  openModal('quizModal');
+}
+
+document.getElementById('addQuizBtn').addEventListener('click', () => {
+  editQuizId = null;
+  document.getElementById('quizModalTitle').textContent = 'New Quiz List';
+  document.getElementById('qfTitle').value = document.getElementById('qfEmoji').value = document.getElementById('qfDesc').value = '';
+  openModal('quizModal');
+});
+
+document.getElementById('saveQuizBtn').addEventListener('click', async () => {
+  const title = document.getElementById('qfTitle').value.trim();
+  if (!title) { toast('Title is required', 'error'); return; }
+  const data = { title, emozi: document.getElementById('qfEmoji').value.trim(), desc: document.getElementById('qfDesc').value.trim(), category: topic.category, subcat: topic.subcat, topic: topic.slug };
+  try {
+    if (editQuizId) { await updateQuizlist(editQuizId, data); toast('Quiz list updated'); }
+    else            { await createQuizlist(data); toast('Quiz list created'); }
+    closeModal('quizModal');
+    loadQuizlists();
+  } catch(e) { toast(e.message, 'error'); }
+});
+
+async function deleteQL(id) {
+  const ok = await confirmDialog('Delete this quiz list?', 'Delete Quiz List?');
+  if (!ok) return;
+  try { await deleteQuizlist(id); toast('Deleted'); loadQuizlists(); }
+  catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Content ────────────────────────────────────────────────
+async function loadContents() {
+  const wrap = document.getElementById('contentWrap');
+  wrap.innerHTML = `<div class="spinner-wrap"><div class="spinner"></div><span>Loading…</span></div>`;
+  try {
+    contents = await getContent({ category: topic.category, subcat: topic.subcat, topic: topic.slug });
+    renderContents(contents);
+  } catch(e) { wrap.innerHTML = `<p class="text-muted">Error: ${e.message}</p>`; }
+}
+
+function renderContents(list) {
+  const wrap = document.getElementById('contentWrap');
+  if (!list.length) {
+    wrap.innerHTML = `<p class="text-muted" style="text-align:center;padding:30px 0">No content yet.</p>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="card-list">${list.map(c => `
+    <div class="card-item">
+      <div class="card-emoji">${c.emoji || '📄'}</div>
+      <div class="card-info">
+        <div class="card-title">${c.title || '—'}</div>
+        <div class="card-desc">${c.desc || '—'}</div>
+        ${c.link ? `<a href="${c.link}" target="_blank" style="font-size:.72rem;color:var(--info);margin-top:4px;display:inline-block">🔗 ${c.link}</a>` : ''}
+        ${(c.chip||[]).length ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${c.chip.map(ch=>`<span class="badge badge-gray" style="font-size:.68rem">${ch}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-ghost btn-xs" data-cedit="${c.id}">Edit</button>
+        <button class="btn btn-danger btn-xs" data-cdel="${c.id}">Delete</button>
+      </div>
+    </div>`).join('')}</div>`;
+
+  wrap.querySelectorAll('[data-cedit]').forEach(btn => btn.addEventListener('click', () => openContentEdit(btn.dataset.cedit)));
+  wrap.querySelectorAll('[data-cdel]').forEach(btn => btn.addEventListener('click', () => deleteCont(btn.dataset.cdel)));
+}
+
+function openContentEdit(id) {
+  const c = contents.find(x => x.id === id);
+  if (!c) return;
+  editContentId = id;
+  document.getElementById('contentModalTitle').textContent = 'Edit Content';
+  document.getElementById('cfTitle').value = c.title || '';
+  document.getElementById('cfEmoji').value = c.emoji || '';
+  document.getElementById('cfLink').value  = c.link  || '';
+  document.getElementById('cfDesc').value  = c.desc  || '';
+  document.getElementById('cfChip').value  = (c.chip||[]).join(', ');
+  openModal('contentModal');
+}
+
+document.getElementById('addContentBtn').addEventListener('click', () => {
+  editContentId = null;
+  document.getElementById('contentModalTitle').textContent = 'New Content';
+  ['cfTitle','cfEmoji','cfLink','cfDesc','cfChip'].forEach(id => document.getElementById(id).value = '');
+  openModal('contentModal');
+});
+
+document.getElementById('saveContentBtn').addEventListener('click', async () => {
+  const title = document.getElementById('cfTitle').value.trim();
+  if (!title) { toast('Title is required', 'error'); return; }
+  const chipRaw = document.getElementById('cfChip').value.trim();
+  const chip = chipRaw ? chipRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+  const data = { title, emoji: document.getElementById('cfEmoji').value.trim(), link: document.getElementById('cfLink').value.trim(), desc: document.getElementById('cfDesc').value.trim(), chip, category: topic.category, subcat: topic.subcat, topic: topic.slug };
+  try {
+    if (editContentId) { await updateContent(editContentId, data); toast('Content updated'); }
+    else               { await createContent(data); toast('Content created'); }
+    closeModal('contentModal');
+    loadContents();
+  } catch(e) { toast(e.message, 'error'); }
+});
+
+async function deleteCont(id) {
+  const ok = await confirmDialog('Delete this content item?', 'Delete Content?');
+  if (!ok) return;
+  try { await deleteContent(id); toast('Deleted'); loadContents(); }
+  catch(e) { toast(e.message, 'error'); }
+}
+
+if (topicId) loadTopic();
+</script>
+</body>
+</html>

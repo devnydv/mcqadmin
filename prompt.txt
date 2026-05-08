@@ -1,0 +1,100 @@
+By using html css and js build dashboard/admin panel for a website which deals with mcqs.
+In backend supabase is used so use supabase rest api to conncet to the database.
+make a separate js file for api and configutaions.
+Explaination of the pages
+1. There will be dashboard wich will show total number of categories, subcategories, topics and questions
+2. there will be buttons that will take admin to different pages like category, subcar etc. 
+    i. The category page will show all the categories with add new category button. there will be edit, delete and click option for all the older category list(open will open subcategory page under that category)
+    ii. The subcate page will have a category wise filter it will not show any subcate untill a category is selected from the category filter. This will also have same edit etc button same as category.
+    iii. Same goes for topic. There will be two filtere category and subcategory. 
+    iv. when open is clicked on topic page it takes to onother page where admin can add quizlist and content. 
+    v. create a page to manage quistions. Do not fetch all questions as it may became a havy requiest on api. Fetch only after admin selects category, subcat and topic quizlist can be optional. also keep a search option. 
+Keep the ui mobile friendly and clean. Generate a single css file. Create separate html pages.
+The schema of supabase data table are give bellow. These tables are alrady craeted in supabase
+
+
+schema of tables.
+create table public.category (
+  created_at timestamp with time zone not null default now(),
+  names text null,
+  slug text null,
+  title text null,
+  "desc" text null default 'Description not available'::text,
+  id uuid not null default gen_random_uuid (),
+  constraint category_pkey primary key (id),
+  constraint category_slug_key unique (slug)
+) TABLESPACE pg_default;
+
+create table public.subcat (
+  id uuid not null default gen_random_uuid (),
+  created_at timestamp without time zone not null default now(),
+  "desc" text null,
+  category text null,
+  slug text null,
+  names text null,
+  constraint learncard_pkey primary key (id),
+  constraint subcat_slug_key unique (slug),
+  constraint learncard_category_fkey foreign KEY (category) references category (slug) on update CASCADE on delete set null
+) TABLESPACE pg_default;
+
+create table public.topic (
+  id uuid not null default gen_random_uuid (),
+  created_at timestamp with time zone not null default now(),
+  names text null default 'Meta tags'::text,
+  subcat text not null,
+  category text null,
+  "desc" text null default 'Not available'::text,
+  count bigint[] null default '{0,0}'::bigint[],
+  slug text null,
+  emozi text null,
+  subcatid uuid null,
+  constraint topic_pkey primary key (id),
+  constraint topic_category_fkey foreign KEY (category) references category (slug),
+  constraint topic_subcatid_fkey foreign KEY (subcatid) references subcat (id) on delete CASCADE
+) TABLESPACE pg_default;
+
+
+
+create table public.quizlist (
+  id uuid not null default gen_random_uuid (),
+  created_at timestamp with time zone not null default now(),
+  category text null,
+  subcat text null,
+  title text null,
+  "desc" text null,
+  topic text null,
+  emozi text null,
+  constraint quizlist_pkey primary key (id),
+  constraint quizlist_category_fkey foreign KEY (category) references category (slug) on update CASCADE on delete set null
+) TABLESPACE pg_default;
+
+create table public.content (
+  id uuid not null default gen_random_uuid (),
+  created_at timestamp with time zone not null default now(),
+  title text null,
+  "desc" text null,
+  link text null,
+  emoji text null,
+  category text null,
+  subcat text null,
+  chip text[] null,
+  topic text null,
+  constraint content_pkey primary key (id),
+  constraint content_category_fkey foreign KEY (category) references category (slug)
+) TABLESPACE pg_default;
+
+create table public.questions (
+  id uuid not null default gen_random_uuid (),
+  created_at timestamp with time zone not null default now(),
+  text text null,
+  topic text null,
+  options text[] null,
+  correct bigint null,
+  explanation text null,
+  category text null,
+  subcat text null,
+  quizlist uuid null,
+  constraint questions_pkey primary key (id),
+  constraint questions_category_fkey foreign KEY (category) references category (slug) on update CASCADE on delete CASCADE,
+  constraint questions_quizlist_fkey foreign KEY (quizlist) references quizlist (id) on update CASCADE on delete set null
+) TABLESPACE pg_default;

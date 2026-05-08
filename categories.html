@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MCQ Admin — Categories</title>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">📚</div>
+      <div>
+        <h1>MCQ Admin</h1>
+        <span>Management Panel</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Overview</div>
+      <a class="nav-item" href="index.html" data-page="dashboard">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <div class="nav-label">Content</div>
+      <a class="nav-item active" href="categories.html" data-page="categories">
+        <span class="nav-icon">📂</span> Categories
+      </a>
+      <a class="nav-item" href="subcategories.html" data-page="subcategories">
+        <span class="nav-icon">📁</span> Subcategories
+      </a>
+      <a class="nav-item" href="topics.html" data-page="topics">
+        <span class="nav-icon">📌</span> Topics
+      </a>
+      <div class="nav-label">Quiz</div>
+      <a class="nav-item" href="questions.html" data-page="questions">
+        <span class="nav-icon">❓</span> Questions
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <div class="topbar-title">Categories</div>
+      <div class="topbar-breadcrumb"><span>Content</span> / Categories</div>
+    </header>
+
+    <div class="page-body">
+      <div class="section-header">
+        <div>
+          <div class="section-title">All Categories</div>
+          <div class="section-sub">Top-level groupings for your MCQ bank</div>
+        </div>
+        <button class="btn btn-primary" id="addBtn">+ New Category</button>
+      </div>
+
+      <div id="listWrap"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastCont"></div>
+
+<!-- Add / Edit Modal -->
+<div class="modal-overlay" id="formModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">New Category</h3>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Name <span class="required">*</span></label>
+        <input class="form-control" id="fName" placeholder="e.g. Science"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input class="form-control" id="fTitle" placeholder="Display title"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Slug <span class="required">*</span></label>
+        <input class="form-control" id="fSlug" placeholder="auto-generated"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" id="fDesc" rows="3" placeholder="Short description…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm modal-close">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { getCategories, createCategory, updateCategory, deleteCategory } from './api.js';
+import { initSidebar, toast, confirm as confirmDialog, openModal, closeModal, initModalClose, slugify, fmtDate, setLoading } from './ui.js';
+
+initSidebar();
+initModalClose();
+
+let editId = null;
+let categories = [];
+
+const listWrap   = document.getElementById('listWrap');
+const formModal  = document.getElementById('formModal');
+const modalTitle = document.getElementById('modalTitle');
+const fName      = document.getElementById('fName');
+const fTitle     = document.getElementById('fTitle');
+const fSlug      = document.getElementById('fSlug');
+const fDesc      = document.getElementById('fDesc');
+
+// Auto-slug
+fName.addEventListener('input', () => {
+  if (!editId) fSlug.value = slugify(fName.value);
+});
+
+async function load() {
+  setLoading(listWrap, true);
+  try {
+    categories = await getCategories();
+    render(categories);
+  } catch(e) {
+    listWrap.innerHTML = `<p class="text-muted">Failed to load: ${e.message}</p>`;
+  }
+}
+
+function render(cats) {
+  if (!cats.length) {
+    listWrap.innerHTML = `<p class="text-muted" style="text-align:center;padding:40px 0">No categories yet. Add your first one!</p>`;
+    return;
+  }
+  listWrap.innerHTML = `
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Slug</th>
+          <th>Description</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${cats.map(c => `
+          <tr>
+            <td><span class="bold">${c.names || '—'}</span></td>
+            <td><span class="badge badge-gray mono">${c.slug || '—'}</span></td>
+            <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.desc || '—'}</td>
+            <td class="text-muted mono">${fmtDate(c.created_at)}</td>
+            <td>
+              <div style="display:flex;gap:6px">
+                <a href="subcategories.html?cat=${c.slug}" class="btn btn-info btn-xs">Open</a>
+                <button class="btn btn-ghost btn-xs" data-edit="${c.id}">Edit</button>
+                <button class="btn btn-danger btn-xs" data-del="${c.id}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+
+  listWrap.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => openEdit(btn.dataset.edit));
+  });
+  listWrap.querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', () => doDelete(btn.dataset.del));
+  });
+}
+
+function openEdit(id) {
+  const cat = categories.find(c => c.id === id);
+  if (!cat) return;
+  editId = id;
+  modalTitle.textContent = 'Edit Category';
+  fName.value  = cat.names || '';
+  fTitle.value = cat.title || '';
+  fSlug.value  = cat.slug  || '';
+  fDesc.value  = cat.desc  || '';
+  openModal('formModal');
+}
+
+document.getElementById('addBtn').addEventListener('click', () => {
+  editId = null;
+  modalTitle.textContent = 'New Category';
+  fName.value = fTitle.value = fSlug.value = fDesc.value = '';
+  openModal('formModal');
+});
+
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  const names = fName.value.trim();
+  const slug  = fSlug.value.trim();
+  if (!names || !slug) { toast('Name and slug are required', 'error'); return; }
+  const data = { names, title: fTitle.value.trim(), slug, desc: fDesc.value.trim() };
+  try {
+    if (editId) {
+      await updateCategory(editId, data);
+      toast('Category updated');
+    } else {
+      await createCategory(data);
+      toast('Category created');
+    }
+    closeModal('formModal');
+    load();
+  } catch(e) { toast(e.message, 'error'); }
+});
+
+async function doDelete(id) {
+  const ok = await confirmDialog('This will permanently delete the category.', 'Delete Category?');
+  if (!ok) return;
+  try {
+    await deleteCategory(id);
+    toast('Category deleted');
+    load();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+load();
+</script>
+</body>
+</html>

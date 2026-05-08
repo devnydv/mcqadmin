@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MCQ Admin — Questions</title>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">📚</div>
+      <div>
+        <h1>MCQ Admin</h1>
+        <span>Management Panel</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Overview</div>
+      <a class="nav-item" href="index.html" data-page="dashboard">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <div class="nav-label">Content</div>
+      <a class="nav-item" href="categories.html" data-page="categories">
+        <span class="nav-icon">📂</span> Categories
+      </a>
+      <a class="nav-item" href="subcategories.html" data-page="subcategories">
+        <span class="nav-icon">📁</span> Subcategories
+      </a>
+      <a class="nav-item" href="topics.html" data-page="topics">
+        <span class="nav-icon">📌</span> Topics
+      </a>
+      <div class="nav-label">Quiz</div>
+      <a class="nav-item active" href="questions.html" data-page="questions">
+        <span class="nav-icon">❓</span> Questions
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <div class="topbar-title">Questions</div>
+      <div class="topbar-breadcrumb"><span>Quiz</span> / <span>Questions</span></div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- Header -->
+      <div class="section-header">
+        <div>
+          <div class="section-title">Manage Questions</div>
+          <div class="section-sub">Search and filter MCQs by category, subcategory, and topic</div>
+        </div>
+        <button class="btn btn-primary" id="addQBtn">+ New Question</button>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-bar">
+        <select class="filter-select" id="filterCat" placeholder="Select category…">
+          <option value="">— All Categories —</option>
+        </select>
+        <select class="filter-select" id="filterSubcat" placeholder="Select subcategory…" disabled>
+          <option value="">— All Subcategories —</option>
+        </select>
+        <select class="filter-select" id="filterTopic" placeholder="Select topic…" disabled>
+          <option value="">— All Topics —</option>
+        </select>
+        <div class="search-wrap" style="flex: 1; min-width: 200px;">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="searchQ" placeholder="Search by question text…"/>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="clearFiltersBtn">Clear</button>
+      </div>
+
+      <!-- Questions List -->
+      <div id="questionsContainer">
+        <div class="spinner-wrap">
+          <div class="spinner"></div>
+          <span>Loading questions…</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Question Modal -->
+<div class="modal-overlay" id="qModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="qModalTitle">Add Question</h3>
+      <button class="modal-close" data-close-modal>✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-group">
+        <label class="form-label">Category <span class="required">*</span></label>
+        <select class="form-control" id="qCat" required>
+          <option value="">Select category…</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Subcategory <span class="required">*</span></label>
+        <select class="form-control" id="qSubcat" required disabled>
+          <option value="">Select subcategory…</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Topic <span class="required">*</span></label>
+        <select class="form-control" id="qTopic" required disabled>
+          <option value="">Select topic…</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Quiz List (Optional)</label>
+        <select class="form-control" id="qQuizlist" disabled>
+          <option value="">— None —</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Question Text <span class="required">*</span></label>
+        <textarea class="form-control" id="qText" placeholder="Enter the question…" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Options <span class="required">*</span></label>
+        <div class="options-list" id="qOptsList">
+          <div class="option-row">
+            <input type="radio" name="qCorrect" value="0" checked/>
+            <input type="text" class="form-control" placeholder="Option A" required/>
+            <button type="button" class="remove-opt" title="Remove this option">✕</button>
+          </div>
+          <div class="option-row">
+            <input type="radio" name="qCorrect" value="1"/>
+            <input type="text" class="form-control" placeholder="Option B" required/>
+            <button type="button" class="remove-opt" title="Remove this option">✕</button>
+          </div>
+          <div class="option-row">
+            <input type="radio" name="qCorrect" value="2"/>
+            <input type="text" class="form-control" placeholder="Option C" required/>
+            <button type="button" class="remove-opt" title="Remove this option">✕</button>
+          </div>
+          <div class="option-row">
+            <input type="radio" name="qCorrect" value="3"/>
+            <input type="text" class="form-control" placeholder="Option D" required/>
+            <button type="button" class="remove-opt" title="Remove this option">✕</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm mt-8" id="addOptBtn">+ Add Option</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Explanation</label>
+        <textarea class="form-control" id="qExplain" placeholder="Explain why this answer is correct…"></textarea>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn btn-primary" id="qSaveBtn">Save Question</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastCont"></div>
+
+<script type="module">
+import {
+  getCategories, getSubcats, getTopics, getQuizlists,
+  getQuestions, createQuestion, updateQuestion, deleteQuestion
+} from './api.js';
+import { initSidebar, setActiveNav, toast, confirm, openModal, closeModal, initModalClose } from './ui.js';
+
+initSidebar();
+setActiveNav('questions');
+initModalClose();
+
+let categories = [], subcats = [], topics = [], quizlists = [];
+let filteredQuestions = [];
+let editingQid = null;
+
+// ── Load filter dropdowns ────────────────────────────────────
+async function loadCategories() {
+  try {
+    categories = await getCategories();
+    populateSelect('filterCat', categories, 'slug', 'names', true);
+    populateSelect('qCat', categories, 'slug', 'names');
+  } catch(e) { toast('Failed to load categories: ' + e.message, 'error'); }
+}
+
+function populateSelect(id, data, valKey, labelKey, withEmpty = false) {
+  const sel = document.getElementById(id);
+  if (withEmpty) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '— ' + (id.startsWith('filter') ? 'All ' : '') + (labelKey === 'names' ? 'Select' : '') + ' —';
+    sel.appendChild(opt);
+  }
+  data.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item[valKey];
+    opt.textContent = item[labelKey];
+    sel.appendChild(opt);
+  });
+}
+
+async function loadSubcats(catSlug) {
+  document.getElementById('filterSubcat').disabled = !catSlug;
+  document.getElementById('filterTopic').disabled = true;
+  document.getElementById('filterTopic').innerHTML = '<option value="">— All Topics —</option>';
+  document.getElementById('qSubcat').disabled = !catSlug;
+  document.getElementById('qTopic').disabled = true;
+  document.getElementById('qQuizlist').disabled = true;
+
+  if (!catSlug) {
+    document.getElementById('filterSubcat').innerHTML = '<option value="">— All Subcategories —</option>';
+    document.getElementById('qSubcat').innerHTML = '<option value="">Select subcategory…</option>';
+    return;
+  }
+
+  try {
+    subcats = await getSubcats(catSlug);
+    const opts = '<option value="">— All Subcategories —</option>' +
+      subcats.map(s => `<option value="${s.slug}">${s.names}</option>`).join('');
+    document.getElementById('filterSubcat').innerHTML = opts;
+    const opts2 = '<option value="">Select subcategory…</option>' +
+      subcats.map(s => `<option value="${s.slug}">${s.names}</option>`).join('');
+    document.getElementById('qSubcat').innerHTML = opts2;
+  } catch(e) { toast('Failed to load subcats: ' + e.message, 'error'); }
+}
+
+async function loadTopics(catSlug, subcatSlug) {
+  document.getElementById('filterTopic').disabled = !subcatSlug;
+  document.getElementById('qTopic').disabled = !subcatSlug;
+  document.getElementById('qQuizlist').disabled = true;
+
+  if (!subcatSlug) {
+    document.getElementById('filterTopic').innerHTML = '<option value="">— All Topics —</option>';
+    document.getElementById('qTopic').innerHTML = '<option value="">Select topic…</option>';
+    return;
+  }
+
+  try {
+    topics = await getTopics({ category: catSlug, subcat: subcatSlug });
+    const opts = '<option value="">— All Topics —</option>' +
+      topics.map(t => `<option value="${t.slug}">${t.names}</option>`).join('');
+    document.getElementById('filterTopic').innerHTML = opts;
+    const opts2 = '<option value="">Select topic…</option>' +
+      topics.map(t => `<option value="${t.slug}">${t.names}</option>`).join('');
+    document.getElementById('qTopic').innerHTML = opts2;
+  } catch(e) { toast('Failed to load topics: ' + e.message, 'error'); }
+}
+
+async function loadQuizlists(catSlug, subcatSlug, topicSlug) {
+  document.getElementById('qQuizlist').disabled = !topicSlug;
+  if (!topicSlug) {
+    document.getElementById('qQuizlist').innerHTML = '<option value="">— None —</option>';
+    return;
+  }
+  try {
+    quizlists = await getQuizlists({ category: catSlug, subcat: subcatSlug, topic: topicSlug });
+    const opts = '<option value="">— None —</option>' +
+      quizlists.map(q => `<option value="${q.id}">${q.title}</option>`).join('');
+    document.getElementById('qQuizlist').innerHTML = opts;
+  } catch(e) { toast('Failed to load quizlists: ' + e.message, 'error'); }
+}
+
+// ── Filter event listeners ───────────────────────────────────
+document.getElementById('filterCat').addEventListener('change', (e) => {
+  loadSubcats(e.target.value);
+  if (!e.target.value) document.getElementById('filterSubcat').value = '';
+  searchQuestions();
+});
+document.getElementById('filterSubcat').addEventListener('change', (e) => {
+  const catVal = document.getElementById('filterCat').value;
+  loadTopics(catVal, e.target.value);
+  if (!e.target.value) document.getElementById('filterTopic').value = '';
+  searchQuestions();
+});
+document.getElementById('filterTopic').addEventListener('change', () => searchQuestions());
+document.getElementById('searchQ').addEventListener('input', () => searchQuestions());
+document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+  document.getElementById('filterCat').value = '';
+  document.getElementById('filterSubcat').value = '';
+  document.getElementById('filterSubcat').disabled = true;
+  document.getElementById('filterTopic').value = '';
+  document.getElementById('filterTopic').disabled = true;
+  document.getElementById('searchQ').value = '';
+  searchQuestions();
+});
+
+// ── Fetch and display questions ──────────────────────────────
+async function searchQuestions() {
+  const catVal = document.getElementById('filterCat').value;
+  const subcatVal = document.getElementById('filterSubcat').value;
+  const topicVal = document.getElementById('filterTopic').value;
+  const searchVal = document.getElementById('searchQ').value.trim();
+
+  // Don't fetch if no filters selected
+  if (!catVal && !searchVal) {
+    document.getElementById('questionsContainer').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <p>Select a category or search to load questions</p>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('questionsContainer').innerHTML = `
+    <div class="spinner-wrap"><div class="spinner"></div><span>Loading…</span></div>`;
+
+  try {
+    filteredQuestions = await getQuestions({
+      category: catVal,
+      subcat: subcatVal,
+      topic: topicVal,
+      search: searchVal
+    });
+    renderQuestions();
+  } catch(e) {
+    toast('Failed to load questions: ' + e.message, 'error');
+    document.getElementById('questionsContainer').innerHTML = `<div class="empty-state"><p>Error loading questions</p></div>`;
+  }
+}
+
+function renderQuestions() {
+  const container = document.getElementById('questionsContainer');
+  if (!filteredQuestions || filteredQuestions.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><p>No questions found</p></div>`;
+    return;
+  }
+
+  container.innerHTML = filteredQuestions.map(q => `
+    <div class="card-item">
+      <div style="flex: 1; min-width: 0;">
+        <div class="card-title">${escapeHtml(q.text?.substring(0, 100) || 'Untitled')}${q.text?.length > 100 ? '…' : ''}</div>
+        <div class="card-desc" style="margin-top: 6px;">
+          <div style="margin-bottom: 4px;"><span class="chip chip-accent">${q.category || '?'}</span> <span class="chip chip-info">${q.subcat || '?'}</span></div>
+          ${q.options ? `<div style="margin-top: 6px;" class="q-options">${q.options.map((opt, i) => `
+            <div class="q-opt ${i === q.correct ? 'correct' : ''}">
+              <span class="q-opt-marker">${String.fromCharCode(65+i)}</span>
+              <span>${escapeHtml(opt?.substring(0, 60) || '')}</span>
+            </div>`).join('')}</div>` : ''}
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-info btn-icon btn-sm" title="Edit" onclick="editQuestion('${q.id}')">✏️</button>
+        <button class="btn btn-danger btn-icon btn-sm" title="Delete" onclick="delQuestion('${q.id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── Add Question Modal ───────────────────────────────────────
+document.getElementById('addQBtn').addEventListener('click', () => {
+  editingQid = null;
+  document.getElementById('qModalTitle').textContent = 'Add Question';
+  document.getElementById('qCat').value = '';
+  document.getElementById('qSubcat').value = '';
+  document.getElementById('qSubcat').disabled = true;
+  document.getElementById('qTopic').value = '';
+  document.getElementById('qTopic').disabled = true;
+  document.getElementById('qQuizlist').value = '';
+  document.getElementById('qQuizlist').disabled = true;
+  document.getElementById('qText').value = '';
+  document.getElementById('qExplain').value = '';
+  resetOptions();
+  openModal('qModal');
+});
+
+// ── Modal Category/Subcat/Topic handlers ─────────────────────
+document.getElementById('qCat').addEventListener('change', async (e) => {
+  await loadSubcats(e.target.value);
+  document.getElementById('qSubcat').value = '';
+  document.getElementById('qTopic').value = '';
+  document.getElementById('qTopic').innerHTML = '<option value="">Select topic…</option>';
+  document.getElementById('qQuizlist').innerHTML = '<option value="">— None —</option>';
+});
+
+document.getElementById('qSubcat').addEventListener('change', async (e) => {
+  const catVal = document.getElementById('qCat').value;
+  await loadTopics(catVal, e.target.value);
+  document.getElementById('qTopic').value = '';
+  document.getElementById('qQuizlist').innerHTML = '<option value="">— None —</option>';
+});
+
+document.getElementById('qTopic').addEventListener('change', async (e) => {
+  const catVal = document.getElementById('qCat').value;
+  const subcatVal = document.getElementById('qSubcat').value;
+  await loadQuizlists(catVal, subcatVal, e.target.value);
+});
+
+// ── Options management ───────────────────────────────────────
+function resetOptions() {
+  const list = document.getElementById('qOptsList');
+  list.innerHTML = ['A', 'B', 'C', 'D'].map((letter, i) => `
+    <div class="option-row">
+      <input type="radio" name="qCorrect" value="${i}" ${i === 0 ? 'checked' : ''}/>
+      <input type="text" class="form-control" placeholder="Option ${letter}" required/>
+      <button type="button" class="remove-opt" title="Remove">✕</button>
+    </div>`).join('');
+  attachOptionHandlers();
+}
+
+function attachOptionHandlers() {
+  document.querySelectorAll('.remove-opt').forEach(btn => {
+    btn.onclick = () => {
+      if (document.querySelectorAll('.option-row').length > 2) btn.parentElement.remove();
+    };
+  });
+}
+
+document.getElementById('addOptBtn').addEventListener('click', () => {
+  const list = document.getElementById('qOptsList');
+  const count = list.children.length;
+  const opt = document.createElement('div');
+  opt.className = 'option-row';
+  opt.innerHTML = `
+    <input type="radio" name="qCorrect" value="${count}"/>
+    <input type="text" class="form-control" placeholder="Option ${String.fromCharCode(65+count)}"/>
+    <button type="button" class="remove-opt" title="Remove">✕</button>`;
+  list.appendChild(opt);
+  attachOptionHandlers();
+});
+
+// ── Save Question ────────────────────────────────────────────
+document.getElementById('qSaveBtn').addEventListener('click', async () => {
+  const cat = document.getElementById('qCat').value?.trim();
+  const subcat = document.getElementById('qSubcat').value?.trim();
+  const topic = document.getElementById('qTopic').value?.trim();
+  const text = document.getElementById('qText').value?.trim();
+  const explain = document.getElementById('qExplain').value?.trim();
+  const quizlist = document.getElementById('qQuizlist').value?.trim() || null;
+
+  if (!cat || !subcat || !topic || !text) {
+    toast('Please fill all required fields', 'error');
+    return;
+  }
+
+  const opts = Array.from(document.querySelectorAll('.option-row input[type="text"]'))
+    .map(inp => inp.value?.trim())
+    .filter(Boolean);
+
+  if (opts.length < 2) {
+    toast('Provide at least 2 options', 'error');
+    return;
+  }
+
+  const correct = parseInt(document.querySelector('input[name="qCorrect"]:checked').value);
+  if (correct >= opts.length) {
+    toast('Correct answer index out of range', 'error');
+    return;
+  }
+
+  const data = { text, category: cat, subcat, topic, options: opts, correct, explanation: explain || null, quizlist };
+
+  try {
+    if (editingQid) {
+      await updateQuestion(editingQid, data);
+      toast('Question updated', 'success');
+    } else {
+      await createQuestion(data);
+      toast('Question created', 'success');
+    }
+    closeModal('qModal');
+    searchQuestions();
+  } catch(e) {
+    toast('Failed to save: ' + e.message, 'error');
+  }
+});
+
+// ── Edit / Delete ────────────────────────────────────────────
+window.editQuestion = async (id) => {
+  const q = filteredQuestions.find(x => x.id === id);
+  if (!q) return;
+  editingQid = id;
+  document.getElementById('qModalTitle').textContent = 'Edit Question';
+  document.getElementById('qCat').value = q.category;
+  await loadSubcats(q.category);
+  document.getElementById('qSubcat').value = q.subcat;
+  await loadTopics(q.category, q.subcat);
+  document.getElementById('qTopic').value = q.topic;
+  await loadQuizlists(q.category, q.subcat, q.topic);
+  document.getElementById('qQuizlist').value = q.quizlist || '';
+  document.getElementById('qText').value = q.text;
+  document.getElementById('qExplain').value = q.explanation || '';
+
+  const list = document.getElementById('qOptsList');
+  list.innerHTML = (q.options || []).map((opt, i) => `
+    <div class="option-row">
+      <input type="radio" name="qCorrect" value="${i}" ${i === q.correct ? 'checked' : ''}/>
+      <input type="text" class="form-control" value="${escapeHtml(opt)}" required/>
+      <button type="button" class="remove-opt" title="Remove">✕</button>
+    </div>`).join('');
+  attachOptionHandlers();
+  openModal('qModal');
+};
+
+window.delQuestion = async (id) => {
+  const ok = await confirm('This will permanently delete the question.', 'Delete Question?');
+  if (!ok) return;
+  try {
+    await deleteQuestion(id);
+    toast('Question deleted', 'success');
+    searchQuestions();
+  } catch(e) {
+    toast('Failed to delete: ' + e.message, 'error');
+  }
+};
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Init
+loadCategories();
+</script>
+</body>
+</html>
