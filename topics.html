@@ -54,7 +54,10 @@
           <div class="section-title">Topics</div>
           <div class="section-sub">Select category and subcategory to load topics</div>
         </div>
-        <button class="btn btn-primary" id="addBtn" disabled>+ New Topic</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" id="refreshAllBtn" disabled title="Recalculate counts for all loaded topics">⟳ Sync Counts</button>
+          <button class="btn btn-primary" id="addBtn" disabled>+ New Topic</button>
+        </div>
       </div>
 
       <!-- Filters -->
@@ -109,30 +112,114 @@
 </div>
 
 <script type="module">
-import { getCategories, getSubcats, getTopics, createTopic, updateTopic, deleteTopic } from './api.js';
+import { getCategories, getSubcats, getTopics, createTopic, updateTopic, deleteTopic, getContentCount, getQuizlistCount } from './api.js';
 import { initSidebar, toast, confirm as confirmDialog, openModal, closeModal, initModalClose, slugify, fmtDate, setLoading } from './ui.js';
 
 initSidebar();
 initModalClose();
 
-let editId      = null;
-let topics      = [];
-let selectedCat = '';
-let selectedSub = '';
-let subcatMap   = {};
+let editId         = null;
+let topics         = [];
+let selectedCat    = '';
+let selectedSub    = '';
+let subcatMap      = {};
 
-const listWrap  = document.getElementById('listWrap');
-const catFilter = document.getElementById('catFilter');
-const subFilter = document.getElementById('subFilter');
-const addBtn    = document.getElementById('addBtn');
-const fName     = document.getElementById('fName');
-const fSlug     = document.getElementById('fSlug');
-const fDesc     = document.getElementById('fDesc');
-const fEmoji    = document.getElementById('fEmoji');
+const listWrap      = document.getElementById('listWrap');
+const catFilter     = document.getElementById('catFilter');
+const subFilter     = document.getElementById('subFilter');
+const addBtn        = document.getElementById('addBtn');
+const refreshAllBtn = document.getElementById('refreshAllBtn');
+const fName         = document.getElementById('fName');
+const fSlug         = document.getElementById('fSlug');
+const fDesc         = document.getElementById('fDesc');
+const fEmoji        = document.getElementById('fEmoji');
 
 const urlParams = new URLSearchParams(location.search);
 const urlCat    = urlParams.get('cat');
 const urlSub    = urlParams.get('sub');
+
+// ─── Count helpers ────────────────────────────────────────────────────────────
+
+/**
+ * Fetch live counts from `content` and `quizlist` tables for one topic slug,
+ * then PATCH the topic row with count = [contentCount, quizlistCount].
+ * Returns the updated [content, quizlist] tuple.
+ */
+async function refreshCount(topic) {
+  const [contentCount, quizlistCount] = await Promise.all([
+    getContentCount(topic.slug, selectedCat, selectedSub),
+    getQuizlistCount(topic.slug, selectedCat, selectedSub),
+  ]);
+  const newCount = [contentCount, quizlistCount];
+  await updateTopic(topic.id, { count: newCount });
+  return newCount;
+}
+
+/**
+ * Refresh counts for a single topic and re-render just that row badge,
+ * without re-fetching the whole list.
+ */
+async function refreshOne(id) {
+  const t = topics.find(x => x.id === id);
+  if (!t) return;
+
+  // Visually indicate loading on the specific refresh btn
+  const btn = listWrap.querySelector(`[data-refresh="${id}"]`);
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+
+  try {
+    const newCount  = await refreshCount(t);
+    t.count         = newCount;                      // update local cache
+    const badge     = listWrap.querySelector(`[data-count="${id}"]`);
+    if (badge) badge.innerHTML = countBadges(newCount);
+    toast(`Count updated for "${t.names}"`);
+  } catch(e) {
+    toast('Count refresh failed: ' + e.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '⟳'; }
+  }
+}
+
+/**
+ * Refresh counts for every loaded topic sequentially (avoids DB overload).
+ * Updates the table in-place as each finishes.
+ */
+async function refreshAll() {
+  if (!topics.length) return;
+  refreshAllBtn.disabled = true;
+  refreshAllBtn.textContent = '⟳ Syncing…';
+  let ok = 0, fail = 0;
+
+  for (const t of topics) {
+    const btn = listWrap.querySelector(`[data-refresh="${t.id}"]`);
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    try {
+      const newCount = await refreshCount(t);
+      t.count        = newCount;
+      const badge    = listWrap.querySelector(`[data-count="${t.id}"]`);
+      if (badge) badge.innerHTML = countBadges(newCount);
+      if (btn) { btn.disabled = false; btn.textContent = '⟳'; }
+      ok++;
+    } catch {
+      fail++;
+      if (btn) { btn.disabled = false; btn.textContent = '⟳'; }
+    }
+  }
+
+  refreshAllBtn.disabled = false;
+  refreshAllBtn.textContent = '⟳ Sync Counts';
+  toast(fail ? `Done — ${ok} updated, ${fail} failed` : `All ${ok} counts synced ✓`);
+}
+
+// ─── Render helpers ───────────────────────────────────────────────────────────
+
+function countBadges(count) {
+  const c = Array.isArray(count) ? count : [0, 0];
+  return `<span class="badge badge-blue"   title="Content items">📄 ${c[0] ?? 0}</span>
+          <span class="badge badge-purple" title="Quiz lists">🧩 ${c[1] ?? 0}</span>`;
+}
+
+// ─── Init & load ──────────────────────────────────────────────────────────────
 
 async function init() {
   try {
@@ -155,8 +242,8 @@ async function init() {
 
 async function loadSubcats(catSlug) {
   subFilter.innerHTML = '<option value="">— Subcategory —</option>';
-  subFilter.disabled = true;
-  subcatMap = {};
+  subFilter.disabled  = true;
+  subcatMap           = {};
   if (!catSlug) return;
   try {
     const subs = await getSubcats(catSlug);
@@ -171,23 +258,28 @@ async function loadSubcats(catSlug) {
 }
 
 catFilter.addEventListener('change', async () => {
-  selectedCat = catFilter.value;
-  selectedSub = '';
-  addBtn.disabled = true;
+  selectedCat             = catFilter.value;
+  selectedSub             = '';
+  addBtn.disabled         = true;
+  refreshAllBtn.disabled  = true;
   listWrap.innerHTML = `<p class="text-muted" style="text-align:center;padding:40px 0">Select a subcategory to load topics.</p>`;
   await loadSubcats(selectedCat);
 });
 
 subFilter.addEventListener('change', () => {
-  selectedSub = subFilter.value;
-  addBtn.disabled = !(selectedCat && selectedSub);
-  if (selectedCat && selectedSub) load();
+  selectedSub            = subFilter.value;
+  const ready            = !!(selectedCat && selectedSub);
+  addBtn.disabled        = !ready;
+  refreshAllBtn.disabled = !ready;
+  if (ready) load();
   else listWrap.innerHTML = `<p class="text-muted" style="text-align:center;padding:40px 0">Select a subcategory to load topics.</p>`;
 });
 
 fName.addEventListener('input', () => {
   if (!editId) fSlug.value = slugify(fName.value);
 });
+
+refreshAllBtn.addEventListener('click', refreshAll);
 
 async function load() {
   setLoading(listWrap, true);
@@ -211,6 +303,7 @@ function render(list) {
           <th>Topic</th>
           <th>Slug</th>
           <th>Description</th>
+          <th style="text-align:center">Count</th>
           <th>Created</th>
           <th>Actions</th>
         </tr>
@@ -223,12 +316,18 @@ function render(list) {
               <span class="bold">${t.names || '—'}</span>
             </td>
             <td><span class="badge badge-gray mono">${t.slug || '—'}</span></td>
-            <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.desc || '—'}</td>
+            <td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.desc || '—'}</td>
+            <td style="text-align:center">
+              <div data-count="${t.id}" style="display:flex;gap:4px;justify-content:center;align-items:center">
+                ${countBadges(t.count)}
+              </div>
+            </td>
             <td class="text-muted mono">${fmtDate(t.created_at)}</td>
             <td>
-              <div style="display:flex;gap:6px">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <a href="topic-detail.html?id=${t.id}" class="btn btn-info btn-xs">Open</a>
                 <button class="btn btn-ghost btn-xs" data-edit="${t.id}">Edit</button>
+                <button class="btn btn-ghost btn-xs" data-refresh="${t.id}" title="Recalculate counts">⟳</button>
                 <button class="btn btn-danger btn-xs" data-del="${t.id}">Delete</button>
               </div>
             </td>
@@ -237,9 +336,15 @@ function render(list) {
       </tbody>
     </table>`;
 
-  listWrap.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openEdit(btn.dataset.edit)));
-  listWrap.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => doDelete(btn.dataset.del)));
+  listWrap.querySelectorAll('[data-edit]').forEach(btn =>
+    btn.addEventListener('click', () => openEdit(btn.dataset.edit)));
+  listWrap.querySelectorAll('[data-del]').forEach(btn =>
+    btn.addEventListener('click', () => doDelete(btn.dataset.del)));
+  listWrap.querySelectorAll('[data-refresh]').forEach(btn =>
+    btn.addEventListener('click', () => refreshOne(btn.dataset.refresh)));
 }
+
+// ─── Modal ────────────────────────────────────────────────────────────────────
 
 function openEdit(id) {
   const t = topics.find(x => x.id === id);
@@ -263,7 +368,7 @@ addBtn.addEventListener('click', () => {
 document.getElementById('saveBtn').addEventListener('click', async () => {
   const names = fName.value.trim();
   if (!names) { toast('Name is required', 'error'); return; }
-  const sub = subcatMap[selectedSub];
+  const sub  = subcatMap[selectedSub];
   const data = {
     names,
     slug:     fSlug.value.trim() || slugify(names),
@@ -278,13 +383,19 @@ document.getElementById('saveBtn').addEventListener('click', async () => {
       await updateTopic(editId, data);
       toast('Topic updated');
     } else {
-      await createTopic(data);
+      const created = await createTopic(data);
+      // Auto-fetch counts right after creation (will be 0,0 but keeps DB in sync)
+      if (created?.id) {
+        await updateTopic(created.id, { count: [0, 0] }).catch(() => {});
+      }
       toast('Topic created');
     }
     closeModal('formModal');
     load();
   } catch(e) { toast(e.message, 'error'); }
 });
+
+// ─── Delete ───────────────────────────────────────────────────────────────────
 
 async function doDelete(id) {
   const ok = await confirmDialog('This will permanently delete the topic.', 'Delete Topic?');
@@ -297,6 +408,9 @@ async function doDelete(id) {
 }
 
 init();
+
+
+
 </script>
 </body>
 </html>

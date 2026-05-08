@@ -104,9 +104,17 @@ export async function getTopics({ category, subcat } = {}) {
   return req(`${TABLES.TOPIC}?select=*&order=created_at.desc${filter}`);
 }
 
+// export async function createTopic(data) {
+//   return req(TABLES.TOPIC, {
+//     method: 'POST',
+//     body: JSON.stringify(data),
+//   });
+// }
+
 export async function createTopic(data) {
   return req(TABLES.TOPIC, {
     method: 'POST',
+    headers: { ...HEADERS, 'Prefer': 'return=representation' },  // ← add this
     body: JSON.stringify(data),
   });
 }
@@ -214,4 +222,32 @@ export async function updateQuestion(id, data) {
 
 export async function deleteQuestion(id) {
   return req(`${TABLES.QUESTIONS}?id=eq.${id}`, { method: 'DELETE' });
+}
+
+
+
+
+
+export async function getContentCount(topicSlug, category, subcat) {
+  const params = [`topic=eq.${encodeURIComponent(topicSlug)}`];
+  if (category) params.push(`category=eq.${encodeURIComponent(category)}`);
+  if (subcat)   params.push(`subcat=eq.${encodeURIComponent(subcat)}`);
+
+  const url = `${SUPABASE_URL}/rest/v1/${TABLES.CONTENT}?select=id&${params.join('&')}`;
+  const res = await fetch(url, {
+    headers: { ...HEADERS, 'Prefer': 'count=exact', 'Range': '0-0' },
+  });
+  return parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10);
+}
+
+export async function getQuizlistCount(topicSlug, category, subcat) {
+  const params = [`topic=eq.${encodeURIComponent(topicSlug)}`];
+  if (category) params.push(`category=eq.${encodeURIComponent(category)}`);
+  if (subcat)   params.push(`subcat=eq.${encodeURIComponent(subcat)}`);
+
+  const url = `${SUPABASE_URL}/rest/v1/${TABLES.QUIZLIST}?select=id&${params.join('&')}`;
+  const res = await fetch(url, {
+    headers: { ...HEADERS, 'Prefer': 'count=exact', 'Range': '0-0' },
+  });
+  return parseInt(res.headers.get('content-range')?.split('/')[1] || '0', 10);
 }
